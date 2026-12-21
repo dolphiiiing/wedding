@@ -23,6 +23,7 @@ const PLAN = DAYS.map(d => {
   return { ...d, stops, extra: DAY_EXTRA[d.key] || { gear: [], cash: [] } };
 });
 const SOFT_STOPS = PLAN.flatMap(d => d.stops.filter(s => s.soft));
+const PICK_GRAD = { food: "g-coral", cafe: "g-lemon", shop: "g-pink" };
 const PICK_BY_ID = Object.fromEntries(PICKS.map(p => [p.id, p]));
 
 /* ---------- 상태 ---------- */
@@ -130,9 +131,11 @@ function render() {
 
 function whoView() {
   return `<section class="who">
+    <div class="hero g g-sunset">
     <p class="eyebrow">하와이 신혼여행 · 1.11–1.19</p>
     <h1>누구예요?</h1>
     <p class="muted">한 번만 고르면 이 폰은 계속 기억해요.</p>
+    </div>
     <div class="who-row">
       <button class="btn btn-primary btn-big" data-act="who" data-who="jina">진아</button>
       <button class="btn btn-secondary btn-big" data-act="who" data-who="hasik">하식</button>
@@ -159,22 +162,22 @@ function preTripView() {
   const placed = SOFT_STOPS.filter(s => state.slots[s.key]).length;
   const voted = who => Object.keys(state.likes[who] || {}).length;
   return `<section>
-    <div class="hero">
-      <p class="eyebrow">출발까지</p>
+    <div class="hero g g-sunset">
+      <p class="eyebrow">하와이 신혼여행까지</p>
       <div class="dday">${dd > 0 ? "D-" + dd : dd === 0 ? "D-DAY" : "D+" + -dd}</div>
       <p class="muted">1/11(월) 22:20 인천 출발 · KE051</p>
     </div>
 
     <div class="stats">
-      <button class="stat" data-act="go" data-tab="more" data-sub="check">
+      <button class="stat g g-coral" data-act="go" data-tab="more" data-sub="check">
         <span class="stat-num">${done}<small>/${pre.length}</small></span><span class="stat-label">출발 전 할 일</span>
         <span class="bar"><i style="width:${Math.round(done / pre.length * 100)}%"></i></span>
       </button>
-      <button class="stat" data-act="go" data-tab="plan">
-        <span class="stat-num">${placed}<small>/${SOFT_STOPS.length}</small></span><span class="stat-label">말랑한 자리에 우리 픽</span>
+      <button class="stat g g-salmon" data-act="go" data-tab="plan">
+        <span class="stat-num">${placed}<small>/${SOFT_STOPS.length}</small></span><span class="stat-label">우리 픽으로 채운 자리</span>
         <span class="bar"><i style="width:${Math.round(placed / SOFT_STOPS.length * 100)}%"></i></span>
       </button>
-      <button class="stat" data-act="go" data-tab="more" data-sub="pick">
+      <button class="stat g g-pink" data-act="go" data-tab="more" data-sub="pick">
         <span class="stat-num">${ourPicks().length}</span><span class="stat-label">💕 우리 픽 · 진아 ${voted("jina")} · 하식 ${voted("hasik")} / ${PICKS.length}</span>
       </button>
     </div>
@@ -225,7 +228,7 @@ function tripTodayView(day, idx) {
 
 function nextCard(s) {
   const v = stopView(s);
-  return `<div class="card card-next">
+  return `<div class="card card-next g g-blue">
     <p class="eyebrow">다음 · ${esc(s.time)}</p>
     <h3 class="next-name">${KIND_EMOJI[v.c] || ""} ${esc(v.name)}</h3>
     <p class="muted">${esc(v.note)}</p>
@@ -238,8 +241,8 @@ function nextCard(s) {
 
 function afterView() {
   const visited = Object.keys(state.visited).length;
-  return `<section class="hero"><p class="eyebrow">신혼여행 완료</p><div class="dday">🎉</div>
-    <p class="muted">다녀온 곳 ${visited}곳 · 하식이 ♥ 진아</p></section>`;
+  return `<section><div class="hero g g-pink"><p class="eyebrow">신혼여행 완료</p><div class="dday">🎉</div>
+    <p class="muted">다녀온 곳 ${visited}곳 · 하식이 ♥ 진아</p></div></section>`;
 }
 
 /* 일정 */
@@ -312,7 +315,7 @@ function pickView() {
   const ours = ourPicks();
   const half = halfPicks();
   return `<div class="chips">${cats.map(([k, n]) => `<button class="chip ${ui.cat === k ? "chip-on" : ""}" data-act="cat" data-cat="${k}">${n}</button>`).join("")}</div>
-    ${next ? `<div class="card card-pick">
+    ${next ? `<div class="card card-pick g ${PICK_GRAD[next.cat]}">
         <div class="pick-emoji">${CAT_EMOJI[next.cat]}</div>
         <p class="eyebrow">📍 ${esc(next.area)} · ${esc(CAT_NAME[next.cat])} · 남은 ${left}곳</p>
         <h2>${esc(next.name)}</h2>
