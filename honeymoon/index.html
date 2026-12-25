@@ -177,6 +177,14 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid 
 .bnav.active { color: var(--ink); }
 .bnav.active .ico { filter: none; opacity: 1; }
 
+/* 꿀팁 */
+.tip-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tip-row:last-child { border-bottom: 0; }
+.tip-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tip-text { margin: 6px 0 0; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.stop-tip { margin: 8px 0 0; font-size: 13px; line-height: 1.5; font-weight: 600; color: var(--ink-2); background: #fff7e0; border-radius: var(--r-sm); padding: 7px 10px; }
+.next-tip { margin: 8px 0 0; font-size: 13px; line-height: 1.5; font-weight: 600; color: var(--white); background: rgba(255,255,255,.2); border-radius: 10px; padding: 7px 10px; }
+
 /* 시트 · 토스트 */
 .sheet { position: fixed; inset: 0; z-index: 20; display: none; }
 .sheet.open { display: block; }
@@ -212,6 +220,7 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid 
 
 <script src="data.js"></script>
 <script src="extra.js"></script>
+<script src="tips.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

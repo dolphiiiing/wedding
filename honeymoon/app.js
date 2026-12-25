@@ -25,6 +25,7 @@ const PLAN = DAYS.map(d => {
 const SOFT_STOPS = PLAN.flatMap(d => d.stops.filter(s => s.soft));
 const PICK_GRAD = { food: "g-coral", cafe: "g-lemon", shop: "g-pink" };
 const PICK_BY_ID = Object.fromEntries(PICKS.map(p => [p.id, p]));
+const DAY_LABEL = Object.fromEntries(PLAN.map(d => [d.key, d.short]));
 
 /* ---------- 상태 ---------- */
 const EMPTY_STATE = () => ({ checks: {}, owners: {}, likes: { jina: {}, hasik: {} }, slots: {}, visited: {}, spend: {} });
@@ -108,7 +109,7 @@ function stopView(s) {
   const pid = state.slots[s.key];
   const p = pid && PICK_BY_ID[pid];
   if (p) return { name: p.name, note: p.desc, url: p.url, picked: true, was: s.name || "비어 있던 자리", c: p.cat };
-  return { name: s.name || "비어 있음", note: s.note, url: s.url, picked: false, empty: !!s.empty, c: s.c };
+  return { name: s.name || "비어 있음", note: s.note, url: s.url, tip: s.tip, picked: false, empty: !!s.empty, c: s.c };
 }
 
 /* ---------- 그리기 ---------- */
@@ -202,6 +203,7 @@ function tripTodayView(day, idx) {
   const next = day.stops.find(s => !state.visited[s.key]);
   const cashToday = x.cash.reduce((a, c) => a + c.usd, 0) * 2;
   const unplaced = ourPicks().filter(p => !placedIds().has(p.id));
+  const tipsToday = TIPS.filter(t => t.day === day.key);
   return `<section>
     ${ui.preview !== null ? `<div class="notice">미리 보기 중 · ${esc(day.short)} <button class="link" data-act="preview-off">닫기</button></div>` : ""}
     <p class="eyebrow">${esc(day.short)} · ${esc(day.date)}</p>
@@ -216,6 +218,7 @@ function tripTodayView(day, idx) {
     </div>
     ${cashToday ? `<div class="block"><h3>오늘 현금 팁</h3><p>${x.cash.map(c => `${esc(c.what)} $${c.usd} × 2명`).join(" · ")} = <b>$${cashToday}</b></p></div>` : ""}
     ${x.reserve ? `<div class="block"><h3>예약</h3><p>${isChecked(day.key === "D2" ? "pre_cheesecake" : "pre_tropics") ? "✓ 예약함 · " : "⚠️ 아직 예약 안 함 · "}${esc(x.reserve)}</p></div>` : ""}
+    ${tipsToday.length ? `<div class="block"><h3>오늘 꿀팁 <span class="count">${tipsToday.length}</span></h3>${tipsToday.map(tipRow).join("")}</div>` : ""}
 
     <div class="block">
       <h3>오늘 전체 <span class="count">${day.stops.filter(s => state.visited[s.key]).length}/${day.stops.length}</span></h3>
@@ -232,6 +235,7 @@ function nextCard(s) {
     <p class="eyebrow">다음 · ${esc(s.time)}</p>
     <h3 class="next-name">${KIND_EMOJI[v.c] || ""} ${esc(v.name)}</h3>
     <p class="muted">${esc(v.note)}</p>
+    ${v.tip ? `<p class="next-tip">💡 ${esc(v.tip)}</p>` : ""}
     <div class="row">
       ${v.url ? `<a class="btn btn-secondary" href="${esc(v.url)}" target="_blank" rel="noopener">구글맵 ↗</a>` : ""}
       <button class="btn btn-primary" data-act="visit" data-key="${s.key}">다녀왔어요 ✓</button>
@@ -271,6 +275,7 @@ function stopRow(s, compact) {
         <span class="muted small">${esc(s.cat.replace(/^🔒 /, ""))}</span>
       </div>
       ${!compact && v.note ? `<p class="stop-note">${esc(v.note)}</p>` : ""}
+      ${v.tip ? `<p class="stop-tip">💡 ${esc(v.tip)}</p>` : ""}
       ${v.picked ? `<p class="muted small">원래 추천: ${esc(v.was)}</p>` : ""}
       ${!compact ? `<div class="row">
         ${v.url ? `<a class="btn btn-tertiary btn-sm" href="${esc(v.url)}" target="_blank" rel="noopener">구글맵 ↗</a>` : ""}
@@ -300,11 +305,32 @@ function slotSheet(key) {
     ${rest.length ? `<p class="eyebrow">${CAT_NAME[s.c] || "다른"} 후보</p>${rest.map(item).join("")}` : ""}`);
 }
 
-/* 고르기 · 챙기기 · 돈 */
+/* 고르기 · 챙기기 · 돈 · 꿀팁 */
 function moreView() {
-  const seg = [["pick", "고르기"], ["check", "챙기기"], ["money", "돈"]];
+  const seg = [["pick", "고르기"], ["check", "챙기기"], ["money", "돈"], ["tips", "꿀팁"]];
   return `<div class="seg">${seg.map(([k, n]) => `<button class="${ui.sub === k ? "active" : ""}" data-act="sub" data-sub="${k}">${n}</button>`).join("")}</div>
-    <section>${ui.sub === "pick" ? pickView() : ui.sub === "check" ? checkView() : moneyView()}</section>`;
+    <section>${ui.sub === "pick" ? pickView() : ui.sub === "check" ? checkView() : ui.sub === "money" ? moneyView() : tipsView()}</section>`;
+}
+
+function tipRow(t) {
+  return `<div class="tip-row">
+    <div class="tip-top"><b>${esc(t.title)}</b>${t.day ? `<span class="badge badge-soft">${esc(DAY_LABEL[t.day] || t.day)}</span>` : ""}</div>
+    <p class="tip-text">${esc(t.text)}</p>
+    ${t.url ? `<a class="link small" href="${esc(t.url)}" target="_blank" rel="noopener">구글맵 ↗</a>` : ""}
+  </div>`;
+}
+
+function tipsView() {
+  const groups = [...new Set(TIPS.map(t => t.group))];
+  return `<div class="block">
+      <h3>🌺 오아후 꿀팁 <span class="count">${TIPS.length}</span></h3>
+      <p class="muted small">실제 다녀온 일정표·후기에서 모은 꿀팁이에요. 일정 카드의 💡 표시로도 볼 수 있어요.</p>
+    </div>
+    ${groups.map(g => `<div class="block">
+      <h3>${esc(g)}</h3>
+      ${TIPS.filter(t => t.group === g).map(tipRow).join("")}
+    </div>`).join("")}
+    <p class="muted small center">출처 · 공개 일정표 「하와이 일정표 공유」 + 동봉 엑셀</p>`;
 }
 
 function pickView() {
